@@ -1,0 +1,8 @@
+venv/
+output/
+__pycache__/
+*.pyc
+tool.log
+_server.pid
+.upload_*
+*.tmp
