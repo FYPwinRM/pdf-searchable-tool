@@ -29,6 +29,7 @@ _start_buttons = {}
 _fix_switches = {}
 _fast_switches = {}
 _uploads = {}
+_trash_disabled = {}
 _active_counts = {}
 _reserved_outputs = set()
 
@@ -88,6 +89,7 @@ def _on_disconnect(client):
     _start_buttons.pop(client_id, None)
     _fix_switches.pop(client_id, None)
     _fast_switches.pop(client_id, None)
+    _trash_disabled.pop(client_id, None)
     _uploads.pop(client_id, None)
     _all_jobs.pop(client_id, None)
 
@@ -116,6 +118,39 @@ def _remove_upload_row(client_id, name):
             "if (f) q.removeFile(f);"
             "} catch (e) {} })()".format(id=upload.id, name=json.dumps(name))
         )
+    except Exception:
+        pass
+
+
+def _set_trash_disabled(client_id, disabled):
+    upload = _uploads.get(client_id)
+    if upload is None or upload.client is None:
+        return
+    state = bool(disabled)
+    _trash_disabled[client_id] = state
+    js = (
+        "(() => {{ try {{"
+        " let wrapper = null;"
+        " if (typeof mounted_app !== 'undefined') {{"
+        "   wrapper = mounted_app.$refs && mounted_app.$refs['r{id}'];"
+        " }}"
+        " if (!wrapper) {{"
+        "   const el = document.getElementById('app');"
+        "   const root = el && el.__vue_app__ && el.__vue_app__._instance;"
+        "   wrapper = root && root.refs && root.refs['r{id}'];"
+        " }}"
+        " const host = wrapper && wrapper.$el;"
+        " if (!host) return;"
+        " host.querySelectorAll('[aria-label=\"Remove file\"]').forEach(btn => {{"
+        "   btn.disabled = {disabled};"
+        "   btn.style.pointerEvents = {disabled} ? 'none' : '';"
+        "   btn.style.opacity = {disabled} ? '0.4' : '';"
+        "   btn.setAttribute('aria-disabled', {disabled} ? 'true' : 'false');"
+        " }});"
+        " }} catch (e) {{}} }})()"
+    ).format(id=upload.id, disabled="true" if state else "false")
+    try:
+        upload.client.run_javascript(js)
     except Exception:
         pass
 
@@ -253,10 +288,11 @@ async def _sync_upload_rows(client_id):
 
 def _update_start_button(client_id):
     button = _start_buttons.get(client_id)
-    if button is None:
-        return
     waiting = len(_waiting_jobs.get(client_id, []))
     active = _active_counts.get(client_id, 0)
+    _set_trash_disabled(client_id, active > 0)
+    if button is None:
+        return
     if waiting:
         _safe(button.set_visibility, True)
         _safe(button.set_enabled, True)
@@ -557,7 +593,11 @@ def index():
                     "f => (f && f.name) ? String(f.name) : ''))"
                 ),
             )
-            ui.timer(1.0, lambda cid=client_id: _sync_upload_rows(cid))
+            async def _tick(cid):
+                await _sync_upload_rows(cid)
+                _set_trash_disabled(cid, _trash_disabled.get(cid, False))
+
+            ui.timer(1.0, lambda cid=client_id: _tick(cid))
             start_button = ui.button(
                 "Confirm & Start",
                 icon="play_arrow",
@@ -582,6 +622,7 @@ def index():
             - Files wait with a blue **Waiting** badge until you press **Confirm & Start**.
             - Processing shows live progress; finished files get a green **Done** badge.
             - The trash bin next to a file removes it from the list and its card.
+            - The trash bin is disabled while files are processing.
             - Use **Cancel** to stop a running file, then clear it with the trash bin.
             - Up to 2 files are processed at the same time.
             - Already-searchable PDFs are copied without double text.
