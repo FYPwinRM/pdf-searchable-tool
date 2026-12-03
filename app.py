@@ -15,6 +15,7 @@ from pipeline import JobCancelled, make_searchable
 
 BASE = Path(__file__).resolve().parent
 OUTPUT_DIR = BASE / "output"
+FAVICON = BASE / "assets" / "icon.png"
 OUTPUT_DIR.mkdir(exist_ok=True)
 for _stale_upload in OUTPUT_DIR.glob(".upload_*"):
     try:
@@ -616,19 +617,35 @@ def index():
         )
         _fast_switches[client_id] = fast_switch_local
 
-        ui.markdown(
-            """
-            **Tips**
-            - Files wait with a blue **Waiting** badge until you press **Confirm & Start**.
-            - Processing shows live progress; finished files get a green **Done** badge.
-            - The trash bin next to a file removes it from the list and its card.
-            - The trash bin is disabled while files are processing.
-            - Use **Cancel** to stop a running file, then clear it with the trash bin.
-            - Up to 2 files are processed at the same time.
-            - Already-searchable PDFs are copied without double text.
-            - Text comes from OCR, so occasional small mistakes are possible.
-            """
-        )
+        _tips = [
+            ("hourglass_top", "blue", "Waiting",
+             "Files wait with a blue Waiting badge until you press Confirm & Start."),
+            ("bolt", "green", "Live progress",
+             "Processing shows live progress; finished files get a green Done badge."),
+            ("delete", "grey", "Remove a file",
+             "The trash bin next to a file removes it from the list and its card."),
+            ("block", "red", "Trash bin locked",
+             "The trash bin is disabled while files are processing."),
+            ("cancel", "orange", "Cancel anytime",
+             "Use Cancel to stop a running file, then clear it with the trash bin."),
+            ("double_arrow", "teal", "2 at a time",
+             "Up to 2 files are processed at the same time."),
+            ("search", "purple", "No double text",
+             "Already-searchable PDFs are copied without double text."),
+            ("info", "amber", "OCR accuracy",
+             "Text comes from OCR, so occasional small mistakes are possible."),
+        ]
+        with ui.card().classes("w-full"):
+            with ui.row().classes("items-center gap-3"):
+                ui.icon("tips_and_updates").props("size=24px color=primary")
+                ui.label("How it works").classes("text-lg font-semibold")
+            with ui.grid(columns=2).classes("w-full gap-x-4 gap-y-3"):
+                for icon, color, title, text in _tips:
+                    with ui.column().classes("w-full min-w-0 gap-1"):
+                        with ui.row().classes("items-center gap-2 w-full"):
+                            ui.icon(icon).props(f"size=22px color={color}").classes("shrink-0")
+                            ui.label(title).classes("text-sm font-semibold")
+                        ui.label(text).classes("text-xs text-grey leading-snug").style("margin-left: 30px")
 
 
 _worker_count = max(1, min(2, os.cpu_count() or 2))
@@ -638,4 +655,10 @@ for _ in range(_worker_count):
 nicegui_app.on_disconnect(_on_disconnect)
 
 _show_browser = os.environ.get("PDF_TOOL_NO_BROWSER") != "1"
-ui.run(title="PDF Searchable Tool", port=8787, show=_show_browser, reload=False)
+ui.run(
+    title="PDF Searchable Tool",
+    port=8787,
+    show=_show_browser,
+    reload=False,
+    favicon=FAVICON if FAVICON.exists() else None,
+)

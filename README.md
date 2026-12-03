@@ -1,5 +1,7 @@
 # PDF Searchable Tool
 
+<p align="center"><img src="assets/icon.png" width="140" alt="PDF Searchable Tool icon"></p>
+
 Modern web UI (NiceGUI) that turns scanned PDFs into searchable PDFs. Each
 page is rendered to an image, recognized with RapidOCR (PP-OCR models), and an
 invisible text layer is written back into a copy of the PDF.
