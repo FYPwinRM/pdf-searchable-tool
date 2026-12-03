@@ -11,6 +11,10 @@ invisible text layer is written back into a copy of the PDF.
 - Live progress and per-file status cards
 - Cancel support for running jobs
 - Optional word-spacing fix for better copy & search results
+- Fast mode (2x rendering) for roughly double the speed with slightly lower
+  accuracy
+- Built-in **Self-test** button that checks the environment, packages, fonts,
+  output folder, and benchmarks the OCR engine
 - Dark / light mode
 - The printed pages look identical to the originals; the added text layer
   lets you highlight, copy, and search (Ctrl+F) the words
@@ -28,6 +32,17 @@ invisible text layer is written back into a copy of the PDF.
 
 Results are also saved automatically to the `output` folder with
 `_searchable` in the name.
+
+Tip: the OCR engine is warmed up in the background after startup, so the first
+job starts immediately. For even faster processing, enable **Fast mode** before
+adding files.
+
+## Self-test
+
+Click **Self-test** in the top-right corner to run diagnostics. It checks
+Python, required packages, the Arial font, the output folder, and runs a tiny
+OCR benchmark. The first run can take up to 30 seconds because it loads the
+OCR models.
 
 ## Stopping the tool
 

@@ -27,6 +27,7 @@ _waiting_jobs = {}
 _all_jobs = {}
 _start_buttons = {}
 _fix_switches = {}
+_fast_switches = {}
 _uploads = {}
 _active_counts = {}
 _reserved_outputs = set()
@@ -86,6 +87,7 @@ def _on_disconnect(client):
             pass
     _start_buttons.pop(client_id, None)
     _fix_switches.pop(client_id, None)
+    _fast_switches.pop(client_id, None)
     _uploads.pop(client_id, None)
     _all_jobs.pop(client_id, None)
 
@@ -290,6 +292,7 @@ def _process_job(job):
             ),
             log_cb=lambda m: _job_log(job, m),
             fix_spacing=job["fix_spacing"],
+            scale=2.0 if job.get("fast") else 3.0,
             cancel_event=cancel,
         )
         seconds = time.time() - start
@@ -336,8 +339,20 @@ def _process_job(job):
 
 
 def _worker():
+    warmed = False
     while True:
-        job = _job_queue.get()
+        try:
+            job = _job_queue.get(timeout=1.0)
+        except queue.Empty:
+            if not warmed:
+                try:
+                    from pipeline import _get_engine
+
+                    _get_engine()
+                    warmed = True
+                except Exception:
+                    pass
+            continue
         try:
             _process_job(job)
         except Exception:
@@ -406,6 +421,9 @@ async def _handle_upload(e):
                     "fix_spacing": getattr(
                         _fix_switches.get(_client_id()), "value", True
                     ),
+                    "fast": getattr(
+                        _fast_switches.get(_client_id()), "value", False
+                    ),
                 }
             )
             client_id = _client_id()
@@ -461,6 +479,52 @@ def index():
             ui.button(
                 "Quit tool", icon="power_settings_new", on_click=quit_dialog.open
             ).props("flat color=white")
+            with ui.dialog() as self_test_dialog, ui.card().classes(
+                "w-full max-w-2xl"
+            ):
+                ui.label("Self-test").classes("text-lg font-semibold")
+                self_test_container = ui.column().classes("w-full gap-1")
+                with ui.row().classes("justify-end"):
+                    ui.button(
+                        "Close", on_click=self_test_dialog.close
+                    ).props("flat")
+
+            def _start_selftest():
+                self_test_dialog.open()
+                self_test_container.clear()
+                with self_test_container:
+                    ui.spinner()
+                    ui.label(
+                        "Running self-test... first run may take up to 30s."
+                    ).classes("text-grey text-sm")
+
+                def run():
+                    from selftest import run_selftest
+
+                    results = run_selftest()
+                    self_test_container.clear()
+                    with self_test_container:
+                        ok_count = sum(1 for r in results if r["ok"])
+                        summary_color = (
+                            "positive" if ok_count == len(results) else "warning"
+                        )
+                        ui.label(f"Passed {ok_count}/{len(results)} checks").props(
+                            f"color={summary_color}"
+                        ).classes("font-semibold")
+                        for r in results:
+                            icon = "check_circle" if r["ok"] else "error"
+                            color = "positive" if r["ok"] else "negative"
+                            with ui.row().classes("items-center gap-2"):
+                                ui.icon(icon).props(f"color={color}")
+                                ui.label(
+                                    f"{r['name']}: {r['detail']} ({r['ms']:.0f} ms)"
+                                ).classes("text-sm")
+
+                threading.Thread(target=run, daemon=True).start()
+
+            ui.button(
+                "Self-test", icon="fact_check", on_click=_start_selftest
+            ).props("flat color=white")
 
     with ui.column().classes("w-full max-w-3xl mx-auto gap-4 p-4"):
         ui.markdown(
@@ -507,6 +571,10 @@ def index():
             "Fix word spacing in recognized text (recommended)", value=True
         )
         _fix_switches[client_id] = fix_switch_local
+        fast_switch_local = ui.switch(
+            "Fast mode (2x render, quicker but slightly less accurate)", value=False
+        )
+        _fast_switches[client_id] = fast_switch_local
 
         ui.markdown(
             """

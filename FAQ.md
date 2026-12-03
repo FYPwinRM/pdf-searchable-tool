@@ -20,7 +20,19 @@ close that program or stop the previous instance with `stop.bat`, then run
 
 OCR runs locally on the CPU. Large or image-heavy PDFs take longer. Up to two
 files are processed at the same time; queueing more files only starts them as
-workers free up.
+workers free up. To speed things up:
+
+- Enable **Fast mode** (2x rendering) before adding files - roughly twice as
+  fast, with slightly lower accuracy.
+- The first job after startup is usually the slowest; the OCR engine is warmed
+  up in the background so later jobs start immediately.
+
+## What does the Self-test button do?
+
+It runs diagnostics: Python version, required packages, the Arial font, the
+output folder, and a small OCR benchmark with a synthetic image. Run it
+whenever something seems broken - failures there point directly at the cause.
+The first run takes up to 30 seconds because it loads the OCR models.
 
 ## Where are the results saved?
 
