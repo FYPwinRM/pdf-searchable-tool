@@ -6,6 +6,24 @@ Modern web UI (NiceGUI) that turns scanned PDFs into searchable PDFs. Each
 page is rendered to an image, recognized with RapidOCR (PP-OCR models), and an
 invisible text layer is written back into a copy of the PDF.
 
+## Why use it
+
+Many PDFs are just pictures of pages: past exam papers downloaded from a
+course site, lecture notes exported from slides, scanned book chapters, or
+forms filled in on paper. In those files you cannot select text, highlight a
+sentence, or jump around with Ctrl+F - the words simply do not exist inside
+the file.
+
+This tool adds that missing text as an invisible layer on top of each page.
+Nothing visible changes: the layout, fonts and images look exactly the same.
+But now:
+
+- A university past paper becomes searchable, so you can press Ctrl+F and jump
+  straight to "Bayes theorem" or "normalization" instead of scrolling.
+- You can highlight a question and copy it into your notes or a study guide.
+- Lecture slides printed to PDF can be quoted in reports without retyping.
+- Scanned book chapters and articles can be searched like normal text.
+
 ## Features
 
 - Batch processing: add multiple PDFs and start them with one click

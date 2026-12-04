@@ -6,3 +6,4 @@ tool.log
 _server.pid
 .upload_*
 *.tmp
+make_icon.py
